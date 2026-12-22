@@ -92,8 +92,10 @@ const {execFileSync}=require('node:child_process');
    await page.setViewportSize({width,height:1100});
    const boxes=await card.locator('.card-top button').evaluateAll(elements=>elements.map(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width};}));
    assert.ok(Math.abs(boxes[1].left-boxes[0].right)<2 && Math.abs(boxes[2].left-boxes[1].right)<2,'icon tabs directly follow Programs');
-   assert.ok(boxes[3].left>=boxes[2].right && boxes[4].left>=boxes[3].right,'Help and Settings stay to the right');
-   const right=await card.boundingBox();assert.ok(Math.abs(boxes[4].right-(right.x+right.width))<3,'Settings aligns to the right edge');
+   const nav=await card.locator('nav').boundingBox(),help=boxes.at(-2),settings=boxes.at(-1);
+   assert.ok(Math.abs(boxes[3].left-boxes[2].right)<2,'Ad-hoc directly follows the sensor icon');
+   assert.ok(help.left>=nav.x+nav.width-1 && settings.left>=help.right-1,'Help and Settings stay outside the scrollable navigation');
+   const right=await card.boundingBox();assert.ok(Math.abs(settings.right-(right.x+right.width))<3,'Settings aligns to the right edge');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'no horizontal document overflow');
    for(const row of [blind,shutter]){
     const name=await row.locator('strong').boundingBox(),axes=await row.locator('span').boundingBox();
