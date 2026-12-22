@@ -32,7 +32,7 @@ const {execFileSync}=require('node:child_process');
    await page.evaluate(async()=>{const result=await backend({type:'rollladenplaner/get'});window.host={user:{id:'release131'},states:result.states,callWS:async message=>{const r=await backend(message);if(!r.ok)throw new Error(r.error);return r.snapshot;}};const card=document.querySelector('shutter-manager-card');card.setConfig({type:'custom:shutter-manager-card'});card.hass=host;});
   }
   const card=page.locator('shutter-manager-card');await open();
-  assert.deepEqual(await card.locator('nav button').allTextContents(),['Programme','',''],'only Programs retains a text label');
+  assert.deepEqual(await card.locator('nav button').allTextContents(),['Programme','','',''],'only Programs retains a text label');
   assert.deepEqual(await card.locator('nav [data-icon]').evaluateAll(elements=>elements.map(el=>el.dataset.icon)),['schedule','sensors','media-play']);
   assert.equal(await card.getByRole('button',{name:'Zeitprogramm',exact:true}).getAttribute('title'),'Zeitprogramm');
   await card.getByRole('button',{name:'Zeitprogramm',exact:true}).press('Enter');

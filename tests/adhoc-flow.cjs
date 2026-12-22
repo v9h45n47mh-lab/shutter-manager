@@ -20,7 +20,7 @@ const {serveFamilyUI,frontend}=require('./frontend.cjs');
   const host=page.locator('shutter-manager-card'),child=host.locator('shutter-manual-card'),results=path.resolve(__dirname,'../.ci/ui-kit-results');fs.mkdirSync(results,{recursive:true});
   async function open(language='de'){
    await page.goto('http://adhoc.test');await page.waitForFunction(()=>customElements.get('shutter-manager-card'));
-   await page.evaluate(({role,language})=>{window.host=document.querySelector('shutter-manager-card');host.setConfig({type:'custom:shutter-manager-card'});host.setLanguage(language);host.hass={user:{id:'adhoc',is_admin:role==='admin'},locale:{language},states:{},callWS:message=>window.backend(message)};clearInterval(host.timer);},{role,language});
+   await page.evaluate(({role,language})=>{window.host=document.querySelector('shutter-manager-card');host.setConfig({type:'custom:shutter-manager-card'});host.hass={user:{id:'adhoc',is_admin:role==='admin'},locale:{language},states:{},callWS:message=>window.backend(message)};host.setLanguage(language);clearInterval(host.timer);},{role,language});
    await host.locator('[data-action="tab"][data-tab="5"]').waitFor();await host.locator('[data-action="tab"][data-tab="5"]').click();
    await page.waitForFunction(()=>host.shadowRoot.querySelector('shutter-manual-card')?.loaded);await child.evaluate(card=>clearInterval(card.timer));
   }
