@@ -1,5 +1,9 @@
 # Shutter Manager
 
+## New in 1.12.1: stable Ad-hoc selection
+
+The device picker now closes normally after choosing a shutter or blind. The original native selector stays mounted while the selected controls update, with no automatic refocus or reopening. Command replies retain the selector too. Existing functions, configuration and permissions remain in effect.
+
 ## New in 1.12.0: Ad-hoc movements
 
 Open the play/start-icon tab in the main card, select an existing shutter or blind and move it directly. Up/Stop/Down, shutter height and blind tilt reuse the manual card's shared controls and production command pipeline. The tab uses the configured devices and existing permissions, creates no saved program, and needs no separate manual-card setup. Device selection and focused input survive refreshes. Standalone manual cards retain their own setup.
@@ -68,7 +72,7 @@ Automationen können `family_access_manager.set_vacation` mit `enabled: true/fal
 
 A local Home Assistant integration and dashboard card for cover schedules, sensor shading, and window-contact opening programs.
 
-**Version 1.12.0 · Home Assistant Core 2026.10.0 or newer · German and English card UI**
+**Version 1.12.1 · Home Assistant Core 2026.10.0 or newer · German and English card UI**
 
 Shutter Manager controls existing `cover` entities. Manage covers, sensor assignments, and programs in one dashboard card. Choose German 🇩🇪 or English 🇬🇧 in Settings.
 

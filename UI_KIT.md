@@ -57,3 +57,8 @@ The unchanged 1.7.0 Settings-button class and shared settings icon provide the b
 ## Ad-hoc tab in 1.12.0
 
 The tab uses the existing media-play icon and shared navigation, selectField, iconButton, rangeControl, row and feedback components from the unchanged pinned 1.7.0 bundle. It reuses the actual manual-card renderer inside the main view without another card frame or local shared-style overrides. No new icon or Kit release is needed. The host retains the mounted child during polling to protect focus and selection; native/central authorization and commands remain application responsibilities.
+
+
+## Native Ad-hoc picker in 1.12.1
+
+The host retains the existing shared selectField DOM when device options are unchanged and updates the adjacent control/feedback slots. No programmatic selector focus is added after a selection. Shared markup, CSS, icons and range behavior remain unchanged; native-menu lifecycle and stable focus are covered by browser regression tests.

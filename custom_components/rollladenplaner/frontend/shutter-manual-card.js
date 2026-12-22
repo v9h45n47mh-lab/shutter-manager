@@ -1,7 +1,7 @@
 import {UI_CSS, UI_VERSION, row, button, iconButton, orderHandle, toggle, rangeControl, dialog, field, numberControl, selectField, multiSelect, filterButton, formError, feedback, loadingState, emptyState, bindUI, escapeHtml, versionInfo} from './family-ui/1.7.0/family-ui.js';
 
 /* Shutter Manager manual dashboard. All shared presentation belongs to HA UI Kit. */
-const MANUAL_CARD_VERSION = '1.12.0';
+const MANUAL_CARD_VERSION = '1.12.1';
 const ADHOC_CARD_ID = '__shutter_manager_adhoc__';
 const copy = value => JSON.parse(JSON.stringify(value));
 const newCardId = () => 'manual_' + (crypto.randomUUID ? crypto.randomUUID().replaceAll('-','') : Array.from(crypto.getRandomValues(new Uint8Array(16)),value=>value.toString(16).padStart(2,'0')).join(''));
@@ -173,8 +173,19 @@ class ShutterManualCard extends HTMLElement {
     const devices=this.adhoc?available.filter(device=>device.id===this.selectedId):available;
     const selector=this.adhoc&&available.length?selectField({id:'manual-adhoc-device',label:this.t('Rollladen / Jalousie'),value:this.selectedId,options:available.map(device=>({value:device.id,label:device.name}))}):'';
     const body=!this.loaded?loadingState():devices.length?`<div class="manual-devices ${this.settings.columns==='1'?'manual-one':this.settings.columns==='3'?'manual-three':''}">${devices.map(device=>this.deviceMarkup(device)).join('')}</div>`:emptyState(this.t(this.canConfigure?'Keine Geräte ausgewählt. Als Administrator unten rechts die Einstellungen öffnen.':'Keine freigegebenen Geräte in dieser Karte.'));
-    const content=`<div data-manual-error>${this.error?formError(this.t(this.error)):''}</div>${this.error?button({label:this.t('Neu laden'),action:'reload'}):''}${selector}${this.adhoc?(this.loaded?(devices.length?devices.map(device=>this.deviceMarkup(device)).join(''):emptyState(this.t('Keine freigegebenen Geräte vorhanden.'))):loadingState()):body}${tools}`;
+    const notice=`<div data-manual-error>${this.error?formError(this.t(this.error)):''}</div>${this.error?button({label:this.t('Neu laden'),action:'reload'}):''}`;
+    const controls=this.adhoc?(this.loaded?(devices.length?devices.map(device=>this.deviceMarkup(device)).join(''):emptyState(this.t('Keine freigegebenen Geräte vorhanden.'))):loadingState()):'';
+    const options=JSON.stringify([this.t('Rollladen / Jalousie'),available.map(device=>[device.id,device.name])]);
+    const mounted=this.shadowRoot.querySelector('[data-adhoc-controls]');
+    if(this.adhoc&&mounted&&this.adhocOptions===options){
+      // Preserve the native selector while its picker is committing a choice.
+      const input=this.get('manual-adhoc-device');if(input&&input.value!==this.selectedId)input.value=this.selectedId;
+      this.shadowRoot.querySelector('[data-adhoc-notice]').innerHTML=notice;
+      mounted.innerHTML=controls;this.queueHeightLabels();return;
+    }
+    const content=this.adhoc?`<div data-adhoc-notice>${notice}</div>${selector}<div data-adhoc-controls>${controls}</div>`:`${notice}${body}${tools}`;
     this.shadowRoot.innerHTML=`<style data-ui-kit>${UI_CSS}</style><style data-manual-layout>${layout}</style>${this.adhoc?content:`<ha-card><main>${content}</main></ha-card>`}`;
+    this.adhocOptions=options;
     this.queueHeightLabels();
   }
   closeValueDialog() { const node=this.get('manual-value-dialog');if(node?.open)node.close();node?.remove();this.valueEditor=null; }
@@ -256,8 +267,8 @@ class ShutterManualCard extends HTMLElement {
   }
   onInput(event) {
     if(this.adhoc&&event.target.id==='manual-adhoc-device'){
-      if(event.type==='change'&&this.available.some(device=>device.id===event.target.value)){
-        this.selectedId=event.target.value;this.error='';this.render();this.get('manual-adhoc-device')?.focus({preventScroll:true});
+      if(event.type==='change'&&event.target.value!==this.selectedId&&this.available.some(device=>device.id===event.target.value)){
+        this.selectedId=event.target.value;this.error='';this.interacting=false;this.render();
       }return;
     }
     if(this.editor?.type==='setup'&&this.canConfigure){if(event.target.id==='manual-mode'){this.editor.settings.mode=event.target.value;this.get('manual-presets').hidden=event.target.value!=='presets';}return;}

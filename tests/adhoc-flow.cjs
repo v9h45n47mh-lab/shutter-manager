@@ -25,14 +25,24 @@ const {serveFamilyUI,frontend}=require('./frontend.cjs');
    await page.waitForFunction(()=>host.shadowRoot.querySelector('shutter-manual-card')?.loaded);await child.evaluate(card=>clearInterval(card.timer));
   }
   async function theme(appearance){await page.evaluate(appearance=>{const dark=appearance==='dark';for(const [key,value]of Object.entries({'--primary-color':dark?'#90caf9':'#81d2eb','--primary-text-color':dark?'#eee':'#212121','--secondary-text-color':dark?'#aaa':'#727272','--text-primary-color':dark?'#102030':'#18333e','--card-background-color':dark?'#202124':'#fff','--ha-card-background':dark?'#202124':'#fff','--secondary-background-color':dark?'#303134':'#f5f5f5','--divider-color':dark?'#444':'#ddd'}))document.body.style.setProperty(key,value);document.body.style.background=dark?'#121212':'#f5f7fa';document.documentElement.style.colorScheme=appearance;},appearance);}
-  const select=id=>child.locator('#manual-adhoc-device').selectOption(id);
+  const select=async id=>{
+   const field=child.locator('#manual-adhoc-device'),before=await field.elementHandle();await field.focus();await field.selectOption(id);
+   assert.deepEqual(await before.evaluate(element=>({connected:element.isConnected,same:element.getRootNode().getElementById?.('manual-adhoc-device')===element,focused:element.getRootNode().activeElement===element,value:element.value})),{connected:true,same:true,focused:true,value:id},'choosing a device keeps the original selector and focus without reopening a replacement');
+  };
   const waitValue=(id,axis,value)=>page.waitForFunction(({id,axis,value})=>host.shadowRoot.querySelector('shutter-manual-card').data.available.find(device=>device.id===id)[axis]===value,{id,axis,value});
   for(const appearance of ['light','dark'])for(const width of [320,390,1100]){
    role='operator';denied=[];fs.writeFileSync(store,seed);commands.length=0;await page.setViewportSize({width,height:1000});await open();await theme(appearance);
    assert.equal(await host.getByRole('button',{name:'Ad-hoc-Fahrten',exact:true}).locator('[data-icon="media-play"]').count(),1);
    assert.deepEqual(await child.locator('#manual-adhoc-device option').evaluateAll(options=>options.map(option=>option.value)),['w','bad','max']);
    assert.equal(await child.locator('[data-manual-device]').count(),1);assert.equal(await child.locator('[data-action="plan"],.manual-card-tools,ha-card').count(),0);
-   await select('bad');await child.getByRole('button',{name:'Runter · Rollladen Bad',exact:true}).click();await waitValue('bad','position',0);assert.equal(commands.at(-1).service,'close_cover');
+   const picker=await child.locator('#manual-adhoc-device').elementHandle(),beforePicker=commands.length;
+   await child.locator('#manual-adhoc-device').click();await page.keyboard.press('End');await page.keyboard.press('Enter');
+   await page.waitForFunction(()=>host.shadowRoot.querySelector('shutter-manual-card').selectedId==='max');
+   assert.equal(await picker.evaluate(element=>element.isConnected),true,'committing a native picker choice retains its original element');
+   await page.waitForFunction(()=>!CSS.supports('selector(:open)')||!host.shadowRoot.querySelector('shutter-manual-card').shadowRoot.getElementById('manual-adhoc-device').matches(':open'));
+   assert.equal(await picker.evaluate(element=>CSS.supports('selector(:open)')&&element.matches(':open')),false,'the native picker closes after selection');
+   assert.equal(commands.length,beforePicker,'choosing a device sends no motor command');
+   await select('bad');const selectedField=await child.locator('#manual-adhoc-device').elementHandle();await child.getByRole('button',{name:'Runter · Rollladen Bad',exact:true}).click();await waitValue('bad','position',0);assert.equal(commands.at(-1).service,'close_cover');assert.equal(await selectedField.evaluate(element=>element.isConnected),true,'command replies retain the selector too');
    await child.getByRole('button',{name:'Stopp · Rollladen Bad',exact:true}).click();assert.equal(commands.at(-1).service,'stop_cover');
    await child.getByRole('button',{name:'Hoch · Rollladen Bad',exact:true}).click();await waitValue('bad','position',100);assert.equal(commands.at(-1).service,'open_cover');
    await child.locator('#height-bad').evaluate(input=>{input.value='45';input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));});await waitValue('bad','position',55);assert.equal(commands.at(-1).data.position,55);

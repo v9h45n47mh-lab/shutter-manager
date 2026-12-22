@@ -1,5 +1,5 @@
 # Release status
 
-Included in 1.12.0: the main-card Ad-hoc movements tab with individual cover selection and shared manual controls.
+Included in 1.12.1: stable Ad-hoc device selection without reopening the native picker.
 
 No further changes from this request are queued.
