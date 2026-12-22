@@ -1,7 +1,8 @@
 import {UI_CSS, UI_VERSION, row, button, iconButton, orderHandle, toggle, rangeControl, dialog, field, numberControl, selectField, multiSelect, filterButton, formError, feedback, loadingState, emptyState, bindUI, escapeHtml, versionInfo} from './family-ui/1.7.0/family-ui.js';
 
 /* Shutter Manager manual dashboard. All shared presentation belongs to HA UI Kit. */
-const MANUAL_CARD_VERSION = '1.11.5';
+const MANUAL_CARD_VERSION = '1.12.0';
+const ADHOC_CARD_ID = '__shutter_manager_adhoc__';
 const copy = value => JSON.parse(JSON.stringify(value));
 const newCardId = () => 'manual_' + (crypto.randomUUID ? crypto.randomUUID().replaceAll('-','') : Array.from(crypto.getRandomValues(new Uint8Array(16)),value=>value.toString(16).padStart(2,'0')).join(''));
 const layout = `
@@ -59,15 +60,17 @@ Object.assign(translations,{
   'Der Anzeigename darf höchstens 100 Zeichen enthalten.':'The display name may contain at most 100 characters.'
 });
 Object.assign(translations,{'Unten':'Down','Oben':'Up','Fahrpfeile und Stopp':'Direction arrows and stop','Fahrpfeile und Stopp anzeigen':'Show direction arrows and stop'});
+Object.assign(translations,{'Rollladen / Jalousie':'Shutter / blind','Keine freigegebenen Geräte vorhanden.':'No permitted covers available.'});
 
 class ShutterManualCard extends HTMLElement {
   static getStubConfig() { return {type:'custom:shutter-manual-card',card_id:newCardId()}; }
   static getConfigElement() { return document.createElement('shutter-manual-card-editor'); }
   setConfig(config) {
-    const key = config.card_id || 'default';
+    const key = config.view==='adhoc'?ADHOC_CARD_ID:config.card_id || 'default';
     if (typeof key!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(key)) throw new Error('Invalid card_id (letters, numbers, _ or -, up to 80 characters).');
     if (this.config?.card_id !== key) { this.closeDialog();this.data=null;this.loaded=false;this.error='';this.interacting=false; }
     this.config={...config,card_id:key};
+    if(this.adhoc&&!this.selectedId)this.selectedId=config.target;
     if (!this.shadowRoot) this.attachShadow({mode:'open'});
     this.render();
     if (this._hass && this.isConnected) this.refresh();
@@ -97,7 +100,8 @@ class ShutterManualCard extends HTMLElement {
   getGridOptions() { return {columns:12,min_columns:6,rows:'auto'}; }
   get settings() { return this.data?.settings; }
   get available() { return this.data?.available||[]; }
-  get canConfigure() { return Boolean(this.data?.can_configure&&this._hass?.user?.is_admin); }
+  get adhoc() { return this.config?.view==='adhoc'; }
+  get canConfigure() { return Boolean(!this.adhoc&&this.data?.can_configure&&this._hass?.user?.is_admin); }
   get english() { return (this.config?.language||this._hass?.locale?.language||this._hass?.language||'de').startsWith('en'); }
   t(text) { return this.english?(translations[text]||text):text; }
   get(id) { return this.shadowRoot?.getElementById(id); }
@@ -124,6 +128,7 @@ class ShutterManualCard extends HTMLElement {
   axisValues(device,axis) { return device.blind&&axis==='height'?[0,100]:this.settings[axis==='tilt'?'tilt_values':'height_values']; }
   async refresh() {
     if(!this._hass||!this.config||this.loading||this.busy||this.editor)return;
+    if(this.adhoc&&this.shadowRoot?.activeElement?.id==='manual-adhoc-device')return;
     const cardId=this.config.card_id;
     this.loading=true;
     try { const result=await this._hass.callWS({type:'rollladenplaner/manual/get',card_id:cardId});if(!this.isConnected||this.config.card_id!==cardId)return;this.data=result;this.receivedAt=Date.now();this.loaded=true;this.error='';this.render(); }
@@ -158,14 +163,18 @@ class ShutterManualCard extends HTMLElement {
   deviceMarkup(device) {
     const name=this.displayName(device);
     const transport=this.settings.show_controls!==false?`<div class="toolbar manual-transport" role="group" aria-label="${escapeHtml(name)}">${[['up','Hoch',5],['media-stop','Stopp',8],['down','Runter',6]].map(([icon,text,feature])=>iconButton({icon,label:this.t(text)+' · '+name,action:text==='Hoch'?'up':text==='Runter'?'down':'stop',data:{device:device.id},disabled:!this.usable(device,feature,text==='Stopp')})).join('')}</div>`:'';
-    return `<article class="subpanel manual-device" data-manual-device="${escapeHtml(device.id)}">${row({title:name,trailing:iconButton({icon:'schedule',label:this.t('Einzelfahrt planen')+' · '+name,action:'plan',data:{device:device.id},disabled:!this.usable(device,4)})})}${transport}${this.axisMarkup(device,'height')}${device.blind?this.axisMarkup(device,'tilt'):''}</article>`;
+    return `<article class="subpanel manual-device" data-manual-device="${escapeHtml(device.id)}">${this.adhoc?'':row({title:name,trailing:iconButton({icon:'schedule',label:this.t('Einzelfahrt planen')+' · '+name,action:'plan',data:{device:device.id},disabled:!this.usable(device,4)})})}${transport}${this.axisMarkup(device,'height')}${device.blind?this.axisMarkup(device,'tilt'):''}</article>`;
   }
   render() {
     if(!this.shadowRoot||this.editor)return;
     const tools=this.canConfigure?`<div class="toolbar manual-card-tools">${iconButton({icon:'settings',label:this.t('Einstellungen'),action:'navigate',data:{page:'settings'}}).replace('class="edit-button"','class="settings-button"')}</div>`:'';
-    const devices=this.settings?.selected.map(id=>this.find(id)).filter(Boolean)||[];
+    const available=this.settings?.selected.map(id=>this.find(id)).filter(Boolean)||[];
+    if(this.adhoc&&this.loaded&&!available.some(device=>device.id===this.selectedId))this.selectedId=available[0]?.id;
+    const devices=this.adhoc?available.filter(device=>device.id===this.selectedId):available;
+    const selector=this.adhoc&&available.length?selectField({id:'manual-adhoc-device',label:this.t('Rollladen / Jalousie'),value:this.selectedId,options:available.map(device=>({value:device.id,label:device.name}))}):'';
     const body=!this.loaded?loadingState():devices.length?`<div class="manual-devices ${this.settings.columns==='1'?'manual-one':this.settings.columns==='3'?'manual-three':''}">${devices.map(device=>this.deviceMarkup(device)).join('')}</div>`:emptyState(this.t(this.canConfigure?'Keine Geräte ausgewählt. Als Administrator unten rechts die Einstellungen öffnen.':'Keine freigegebenen Geräte in dieser Karte.'));
-    this.shadowRoot.innerHTML=`<style data-ui-kit>${UI_CSS}</style><style data-manual-layout>${layout}</style><ha-card><main><div data-manual-error>${this.error?formError(this.t(this.error)):''}</div>${this.error?button({label:this.t('Neu laden'),action:'reload'}):''}${body}${tools}</main></ha-card>`;
+    const content=`<div data-manual-error>${this.error?formError(this.t(this.error)):''}</div>${this.error?button({label:this.t('Neu laden'),action:'reload'}):''}${selector}${this.adhoc?(this.loaded?(devices.length?devices.map(device=>this.deviceMarkup(device)).join(''):emptyState(this.t('Keine freigegebenen Geräte vorhanden.'))):loadingState()):body}${tools}`;
+    this.shadowRoot.innerHTML=`<style data-ui-kit>${UI_CSS}</style><style data-manual-layout>${layout}</style>${this.adhoc?content:`<ha-card><main>${content}</main></ha-card>`}`;
     this.queueHeightLabels();
   }
   closeValueDialog() { const node=this.get('manual-value-dialog');if(node?.open)node.close();node?.remove();this.valueEditor=null; }
@@ -246,6 +255,11 @@ class ShutterManualCard extends HTMLElement {
     }
   }
   onInput(event) {
+    if(this.adhoc&&event.target.id==='manual-adhoc-device'){
+      if(event.type==='change'&&this.available.some(device=>device.id===event.target.value)){
+        this.selectedId=event.target.value;this.error='';this.render();this.get('manual-adhoc-device')?.focus({preventScroll:true});
+      }return;
+    }
     if(this.editor?.type==='setup'&&this.canConfigure){if(event.target.id==='manual-mode'){this.editor.settings.mode=event.target.value;this.get('manual-presets').hidden=event.target.value!=='presets';}return;}
     if(this.editor?.type!=='plan')return;
     if(event.target.id==='manual-minutes')this.editor.minutes=Number(event.target.value);
@@ -253,6 +267,7 @@ class ShutterManualCard extends HTMLElement {
     this.startSummary();
   }
   async onAction({action,data={},value,phase,element,checked}) {
+    if(this.adhoc&&['plan','navigate'].includes(action))return;
     if(action==='position-range'&&data.axis==='height'||action==='plan-range'&&element?.id==='plan-position-control')this.updateHeightRanges();
     const setupActions=['save-settings','select-devices','reorder-devices','show-manual-controls','edit-name','save-name','cancel-name','add-value','edit-value','remove-value','save-value','cancel-value'];
     if((setupActions.includes(action)||action==='navigate'&&data.page==='settings')&&!this.canConfigure)return;

@@ -33,7 +33,7 @@ const {execFileSync}=require('node:child_process');
   }
   const card=page.locator('shutter-manager-card');await open();
   assert.deepEqual(await card.locator('nav button').allTextContents(),['Programme','',''],'only Programs retains a text label');
-  assert.deepEqual(await card.locator('nav [data-icon]').evaluateAll(elements=>elements.map(el=>el.dataset.icon)),['schedule','sensors']);
+  assert.deepEqual(await card.locator('nav [data-icon]').evaluateAll(elements=>elements.map(el=>el.dataset.icon)),['schedule','sensors','media-play']);
   assert.equal(await card.getByRole('button',{name:'Zeitprogramm',exact:true}).getAttribute('title'),'Zeitprogramm');
   await card.getByRole('button',{name:'Zeitprogramm',exact:true}).press('Enter');
   assert.equal(await card.getByRole('button',{name:'Zeitprogramm',exact:true}).getAttribute('aria-current'),'page');

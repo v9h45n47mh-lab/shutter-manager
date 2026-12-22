@@ -3,6 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const frontend=path.resolve(__dirname,'../custom_components/rollladenplaner/frontend');
 async function serveFamilyUI(route){
  const pathname=new URL(route.request().url()).pathname,index=pathname.indexOf('/family-ui/');
+ if(pathname.endsWith('/shutter-manual-card.js')){await route.fulfill({contentType:'application/javascript',body:fs.readFileSync(path.join(frontend,'shutter-manual-card.js'))});return true;}
  if(index<0)return false;
  const file=path.resolve(frontend,decodeURIComponent(pathname.slice(index+1)));
  if(!file.startsWith(frontend+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){

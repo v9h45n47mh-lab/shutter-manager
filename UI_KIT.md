@@ -52,3 +52,8 @@ The unchanged Kit 1.7.0 owns reverse range presentation and event conversion thr
 ## Manual-card endpoints and Settings in 1.11.4
 
 The unchanged 1.7.0 Settings-button class and shared settings icon provide the bottom-right gear. The host selects that existing presentation variant without overriding shared styles. Browser tests compare it directly with a separately rendered Kit navigation Settings button in both themes and all responsive widths. Height-specific Up/Down text is application content applied to existing Kit outputs and aria-valuetext after initialization and on range events; range geometry, reversed input conversion and numeric targets remain owned by the original component. Tilt stays numeric. Existing dashboard names delegate to the current main component without another picker entry.
+
+
+## Ad-hoc tab in 1.12.0
+
+The tab uses the existing media-play icon and shared navigation, selectField, iconButton, rangeControl, row and feedback components from the unchanged pinned 1.7.0 bundle. It reuses the actual manual-card renderer inside the main view without another card frame or local shared-style overrides. No new icon or Kit release is needed. The host retains the mounted child during polling to protect focus and selection; native/central authorization and commands remain application responsibilities.

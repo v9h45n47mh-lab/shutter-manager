@@ -305,6 +305,50 @@ class ManualTests(IsolatedAsyncioTestCase):
         self.assertEqual(manual.snapshot(self.m,self.user,'another',self.now)['settings']['selected'],[])
         self.assertEqual(manual.snapshot(self.m,self.user,'test',self.now)['settings']['selected'],['w'])
 
+    async def test_adhoc_uses_configured_devices_without_a_saved_profile(self):
+        before=deepcopy(self.m.manual_cards)
+        view=manual.snapshot(self.m,self.user,manual.ADHOC_CARD_ID,self.now)
+        self.assertEqual(view['settings']['selected'],['w']);self.assertEqual(view['settings']['mode'],'sliders')
+        self.assertTrue(view['configured']);self.assertFalse(view['can_configure'])
+        self.assertEqual(self.m.manual_cards,before)
+
+    async def test_adhoc_direct_command_uses_existing_pipeline_without_creating_a_program(self):
+        self.user=self.role({'view':True,'control':True})
+        before=deepcopy(self.m.engine.config);profiles=deepcopy(self.m.manual_cards)
+        await self.action(card_id=manual.ADHOC_CARD_ID,position=25)
+        self.assertEqual(self.hass.services.async_call.call_args.args[2]['position'],25)
+        self.assertEqual(self.m.engine.config,before);self.assertEqual(self.m.manual_cards,profiles)
+
+    async def test_adhoc_requires_view_control_and_native_device_permissions(self):
+        for grants,native in [({'view':True},True),({'view':True,'control':True},False),({'control':True},True)]:
+            self.user=self.role(grants,native=native)
+            with self.subTest(grants=grants,native=native),self.assertRaises(PermissionError):
+                await self.action(card_id=manual.ADHOC_CARD_ID)
+        self.hass.services.async_call.assert_not_called()
+
+    async def test_adhoc_read_filter_and_dynamic_device_removal(self):
+        self.user=self.role({'view':True,'control':True},native=False)
+        view=manual.snapshot(self.m,self.user,manual.ADHOC_CARD_ID,self.now)
+        self.assertEqual(view['available'],[]);self.assertEqual(view['settings']['selected'],[])
+        self.user=types.SimpleNamespace(is_admin=True);self.m.engine.config['windows']=[]
+        with self.assertRaises(PermissionError):await self.action(card_id=manual.ADHOC_CARD_ID)
+        self.hass.services.async_call.assert_not_called()
+
+    async def test_adhoc_profile_cannot_be_overwritten_or_used_for_scheduled_movements(self):
+        before=deepcopy(self.m.manual_cards)
+        with self.assertRaises(ValueError):
+            await manual.save(self.m,self.user,{'card_id':manual.ADHOC_CARD_ID,'card_revision':0,'settings':self.setup})
+        with self.assertRaises(ValueError):await self.action(card_id=manual.ADHOC_CARD_ID,action='plan',mode='timer',minutes=5)
+        self.assertEqual(self.m.manual_cards,before);self.assertEqual(self.m.engine.rt['one_time'],[])
+
+    async def test_adhoc_retains_opening_priority_and_direct_only_contact_exception(self):
+        self.contact_program(enabled=False)
+        await self.action(card_id=manual.ADHOC_CARD_ID,position=25)
+        self.assertEqual(self.hass.services.async_call.call_args.args[1],'set_cover_position')
+        self.m.engine.config['programs'][0]['enabled']=True
+        with self.assertRaisesRegex(ValueError,'Fensterkontakt'):
+            await self.action(card_id=manual.ADHOC_CARD_ID,position=50)
+
     async def test_selected_cover_order_is_preserved_across_save_and_restart(self):
         for wid in ['second','third']:
             self.m.engine.config['windows'].append({**deepcopy(self.m.engine.config['windows'][0]),'id':wid,'cover':'cover.'+wid,'name':wid})

@@ -14,6 +14,7 @@ from .engine import is_blind
 from .family_access import allows, require
 
 DOMAIN = 'rollladenplaner'
+ADHOC_CARD_ID = '__shutter_manager_adhoc__'
 DEFAULTS = {'selected': [], 'mode': 'presets', 'height_values': [0, 25, 50, 100],
             'tilt_values': [0, 50, 100], 'columns': 'auto', 'names': {}, 'show_controls': True}
 
@@ -40,12 +41,21 @@ def can_control(manager, user):
     return allows(manager.hass, user, DOMAIN, 'control', True) or allows(manager.hass, user, DOMAIN, 'manage', is_admin(user))
 
 
+def settings_for(manager, key):
+    settings = deepcopy(DEFAULTS)
+    if key == ADHOC_CARD_ID:
+        # The main tab uses the globally configured covers; no card profile is written.
+        settings.update(selected=list(manager.engine.windows()), mode='sliders', columns='1')
+    else:
+        settings.update(deepcopy(manager.manual_cards.get(key, {}).get('settings', {})))
+    return settings
+
+
 def snapshot(manager, user, key, now):
     require(manager.hass, user, DOMAIN, 'view', True)
     key = card_key(key)
     record = manager.manual_cards.get(key, {})
-    settings = deepcopy(DEFAULTS)
-    settings.update(deepcopy(record.get('settings', {})))
+    settings = settings_for(manager, key)
     visible = []
     control = can_control(manager, user)
     for window in manager.engine.config['windows']:
@@ -64,8 +74,8 @@ def snapshot(manager, user, key, now):
     names = settings.get('names')
     settings['names'] = {wid:name for wid,name in names.items() if wid in visible_ids and isinstance(name, str)} if isinstance(names, dict) else {}
     return {'backend_version': manager.version, 'now': now.isoformat(), 'time_zone': manager.hass.config.time_zone,
-            'card_id': key, 'card_revision': record.get('revision', 0), 'configured': bool(record),
-            'can_configure': is_admin(user), 'settings': settings, 'available': visible}
+            'card_id': key, 'card_revision': record.get('revision', 0), 'configured': key == ADHOC_CARD_ID or bool(record),
+            'can_configure': is_admin(user) and key != ADHOC_CARD_ID, 'settings': settings, 'available': visible}
 
 
 async def save(manager, user, message):
@@ -74,6 +84,8 @@ async def save(manager, user, message):
     if not is_admin(user):
         raise PermissionError('Die Karteneinstellungen sind nur für HA-Administratoren verfügbar.')
     key = card_key(message['card_id'])
+    if key == ADHOC_CARD_ID:
+        raise ValueError('Die Geräte für Ad-hoc-Fahrten werden in den allgemeinen Einstellungen gepflegt.')
     proposed = message['settings']
     if not isinstance(proposed, dict) or not (set(DEFAULTS) - {'names','show_controls'} <= set(proposed) <= set(DEFAULTS)):
         raise ValueError('Ungültige Karteneinstellungen.')
@@ -150,10 +162,12 @@ async def action(manager, user, message, now):
         raise PermissionError('Keine Berechtigung zum Steuern.')
     key = card_key(message['card_id'])
     operation = message['action']
+    if key == ADHOC_CARD_ID and operation == 'plan':
+        raise ValueError('Ad-hoc-Fahrten unterstützen nur direkte Fahrbefehle.')
     if operation not in ('up', 'down', 'stop', 'position', 'plan'):
         raise ValueError('Unbekannter Fahrbefehl.')
     async with manager.lock:
-        settings = manager.manual_cards.get(key, {}).get('settings', DEFAULTS)
+        settings = settings_for(manager, key)
         window = manager.engine.windows().get(message['target'])
         if not window or window['id'] not in settings['selected']:
             raise PermissionError('Dieser Rollladen ist in der Karte nicht ausgewählt.')
