@@ -1,4 +1,4 @@
-# Howto – Shutter Manager 1.12.1
+# Howto – Shutter Manager 1.12.2
 
 Die Oberfläche verwendet das lokal mitgelieferte HA UI Kit 1.7.0 für Symbole, Farben, Schriften, Abstände, Programm-Aktionen und Dialoge. Sortiergriffe nutzen die HA-Akzentfarbe. Dialoge unterstützen Escape, begrenzte Tab-Navigation und die Rückkehr zum auslösenden Bedienelement. Die UI-Version steht in Einstellungen und Hilfe. Programmname, Zusatztexte und Fahrten sind mit der gemeinsamen Einrückung von 28 px bündig ausgerichtet. Allgemeine Symbolbuttons behalten ihren UI-Kit-Abstand.
 
@@ -33,7 +33,7 @@ Aussetzen, Urlaubspause oder Deaktivieren löst keine pauschale Rückfahrt aus. 
 
 Beim Update werden bisherige Schwellenwerte und Freigabeverzögerungen aus den Sensorregeln in die zugehörigen Programme übernommen. Sensoren, Fahrziele, Wochentage, Saison und Aktivierung bleiben erhalten. Verwendet ein altes Programm unterschiedliche Bedingungen oder Abschlussaktionen, entstehen getrennte Programme mit Namenszusatz. Unbenutzte alte Regeln mit Parametern werden als deaktivierte Programme übernommen. Mehrere Sensorzuordnungen bleiben erhalten.
 
-Vor der ersten Speicherung des neuen Modells bleibt die ursprüngliche Konfiguration samt Laufzeitdaten als migration_backup im lokalen Integrationsspeicher erhalten. Zusätzlich vor dem Update eine Sicherung über Einstellungen erstellen. Wiederhergestellte Programme bleiben zunächst deaktiviert. Alte Karten können das neue Datenmodell nicht überschreiben: nach dem Update Home Assistant Core vollständig neu starten und Browser oder App neu laden. Oberfläche und Integration müssen beide 1.7.2 anzeigen.
+Vor der ersten Speicherung des neuen Modells bleibt die ursprüngliche Konfiguration samt Laufzeitdaten als migration_backup im lokalen Integrationsspeicher erhalten. Zusätzlich vor dem Update eine Sicherung über Einstellungen erstellen. Wiederhergestellte Programme bleiben zunächst deaktiviert. Alte Karten können das neue Datenmodell nicht überschreiben: nach dem Update Home Assistant Core vollständig neu starten und Browser oder App neu laden. Oberfläche und Integration müssen beide 1.12.2 anzeigen.
 
 ## Einstellungen und Sensor-Auswahl
 
@@ -95,7 +95,7 @@ Die separate Fehlerkarte zeigt nur fehlgeschlagene Fahrten aus der heutigen Hist
 
 ## Gesamten Fehler-Abschnitt einschließlich Überschrift ein- und ausblenden
 
-Ab 1.12.1 wird `sensor.shutter_manager_failed_movements_today` automatisch als zusätzliche Diagnoseentität angelegt. Nach dem Update Home Assistant Core neu starten. Falls HA wegen einer Namenskollision oder eigener Benennung eine andere Entitäts-ID vergibt, diese im folgenden YAML ersetzen.
+Ab 1.12.2 wird `sensor.shutter_manager_failed_movements_today` automatisch als zusätzliche Diagnoseentität angelegt. Nach dem Update Home Assistant Core neu starten. Falls HA wegen einer Namenskollision oder eigener Benennung eine andere Entitäts-ID vergibt, diese im folgenden YAML ersetzen.
 
 Im Dashboard den gesamten Abschnitt bearbeiten, den Code-Editor öffnen und [dashboard-failures-section.yaml](dashboard-failures-section.yaml) verwenden. Die Sichtbarkeit gehört auf Abschnittsebene neben `cards`, damit auch die Überschrift verschwindet. Bei einer Anzahl größer 0 wird der Abschnitt angezeigt, bei 0, unbekannt oder nicht verfügbar bleibt er ausgeblendet. Im Bearbeitungsmodus kann HA eine Vorschau ausgeblendeter Abschnitte zeigen; die gespeicherte Dashboard-Ansicht ist maßgeblich.
 
@@ -109,7 +109,7 @@ Gespeicherte Warteaufträge überleben Neustarts; verpasste vergangene Uhrzeiten
 
 ---
 
-# Shutter Manager 1.12.1
+# Shutter Manager 1.12.2
 
 The interface uses locally bundled HA UI Kit 1.7.0 components for icons, colors, typography, spacing, program controls and dialogs. The shared drag handle follows the HA theme. Dialogs support Escape, contained Tab navigation and focus return to the opener. Settings and Help show the UI version. Program names, metadata and actions align at the shared 28 px indent. General icon buttons retain their UI Kit spacing.
 
@@ -180,14 +180,14 @@ The optional title is escaped as plain text; omit it to use the card's German/En
 
 ## Whole-section failure visibility
 
-Shutter Manager 1.12.1 automatically adds the diagnostic sensor `sensor.shutter_manager_failed_movements_today`. Restart HA Core after updating. If the entity registry assigns another ID, use that ID in the condition. Edit the entire dashboard section and paste [dashboard-failures-section.yaml](dashboard-failures-section.yaml) into its code editor. The `visibility` property belongs beside `cards`, so it applies to the heading and every card in the section. The section is visible only for a numeric state above 0; zero, unknown and unavailable are hidden. HA's dashboard editor can still show a preview of hidden sections; check the saved dashboard.
+Shutter Manager 1.12.2 automatically adds the diagnostic sensor `sensor.shutter_manager_failed_movements_today`. Restart HA Core after updating. If the entity registry assigns another ID, use that ID in the condition. Edit the entire dashboard section and paste [dashboard-failures-section.yaml](dashboard-failures-section.yaml) into its code editor. The `visibility` property belongs beside `cards`, so it applies to the heading and every card in the section. The section is visible only for a numeric state above 0; zero, unknown and unavailable are hidden. HA's dashboard editor can still show a preview of hidden sections; check the saved dashboard.
 
 The sensor counts recorded failed attempts across all currently configured covers using the same complete daily history and HA-local calendar date. It updates on the regular five-second cycle even when no dashboard is open, retains today's results after restart, and returns to zero on the first regular update after local midnight. Successes, waiting/planned work and generic diagnostic messages are excluded. A successful retry does not erase an earlier failed attempt. Removed covers no longer contribute. The new entity exports no names, targets or failure reasons. Existing per-cover card permissions are unchanged; restricted users may see fewer rows than the aggregate count, so grant access to the diagnostic entity and status section accordingly.
 
 The separate failure card shows only the time and cover name, using the shared UI Kit layout. Visibility is controlled by the dashboard section. A directly usable section configuration is:
 
 ```yaml
-# Shutter Manager 1.12.1 or newer. Paste into the section's code editor.
+# Shutter Manager 1.12.2 or newer. Paste into the section's code editor.
 # Adjust the entity ID if Home Assistant assigned or you chose another name.
 type: grid
 cards:
@@ -282,21 +282,21 @@ card_id: default
 See dashboard-manual-multiple.yaml for two independent cards.
 
 
-## Bedienkarte 1.12.1 / Manual card 1.12.1
+## Bedienkarte 1.12.2 / Manual card 1.12.2
 
 <h3>Bedienkarte: Anzeige und Einstellungen</h3><p>Die Höhenauswahl zeigt Oben für 100 % links und Unten für 0 % rechts. Weitere Positionswerte und alle Lamellenwerte laufen ebenfalls von 100 links nach 0 rechts; Lamellen bleiben prozentual beschriftet. Schieberegler folgen derselben Richtung. Zielwerte und die vorhandene Ansteuerung werden nicht umgerechnet. Dies gilt auch beim Planen einer Einzelfahrt.</p><p>Das Zahnrad dieser Bedienkarte befindet sich unten rechts und ist nur für HA-Administratoren sichtbar. In den Einstellungen lässt sich Fahrpfeile und Stopp je Karte ein- oder ausblenden. Positionswahl und Einzelfahrtplanung bleiben verfügbar. Unter Reihenfolge öffnet der Stift den Anzeigenamen eines ausgewählten Geräts. Der Name gilt nur für diese Karten-ID; leer lassen stellt den Namen aus Shutter Manager wieder her. Erst Übernehmen in den Karteneinstellungen speichert Namen und Optionen. Andere Karten-IDs und globale Geräte-/Programmnamen bleiben unverändert. Erfolgstexte unter der Karte entfallen; Fehler bleiben sichtbar.</p><h3>Bestehende Dashboards</h3><p>Der bisherige Typ custom:rollladenplaner-card lädt wieder dieselbe aktuelle Hauptkarte wie custom:shutter-manager-card. Ein Konfigurationsfehler wegen des fehlenden Kartentyps ist damit behoben; bestehendes Dashboard-YAML muss nicht geändert werden. In der Kartenauswahl gibt es keinen zusätzlichen alten Eintrag. Die Bedienkarte verwendet custom:shutter-manual-card. Integrations-Domain, Einstellungen und Ressourcenpfade bleiben erhalten.</p>
 
 <h3>Manual card: display and setup</h3><p>Height selection shows Up for 100% on the left and Down for 0% on the right. Intermediate position values and all tilt values also descend from 100 on the left to 0 on the right; tilt keeps percentage labels. Sliders follow the same direction. Target values and existing actuator commands are not converted. This also applies to one-time planning.</p><p>Only this manual card moves its Settings gear to the bottom right, visible exclusively to actual HA administrators. Settings can show or hide Direction arrows and stop independently per card. Position selection and one-time planning remain available. In Order, the pencil edits the selected cover display name for this card ID. An empty name restores the Shutter Manager name. Apply in the main card Settings persists names and options. Other card IDs and global cover/program names are unchanged. Success notices below the card are omitted; errors remain visible.</p><h3>Existing dashboards</h3><p>The previous custom:rollladenplaner-card type again loads the same current main card as custom:shutter-manager-card. This fixes configuration errors caused by the missing card type without changing existing dashboard YAML. The picker has no additional old entry. The manual card uses custom:shutter-manual-card. The integration domain, settings and resource paths are preserved.</p>
 
 
-## Höhenanzeige 1.12.1 / Height display 1.12.1
+## Höhenanzeige 1.12.2 / Height display 1.12.2
 
 <h3>Höhe und Lamellen</h3><p>Bei Höhe stehen 100 % für Oben und 0 % für Unten. Das gilt für die Positionsbuttons, den aktuellen Wert und die Anzeige am Schieberegler, auch während des Schiebens und beim Planen. Zwischenwerte bleiben Prozentwerte. Bei Lamellen werden immer Prozentwerte angezeigt, auch bei 0 % und 100 %. Die Anzeige läuft weiterhin von 100 links nach 0 rechts. Das Zahnrad unten rechts verwendet die gemeinsame Settings-Darstellung und bleibt HA-Administratoren vorbehalten.</p>
 
 <h3>Height and tilt</h3><p>Height uses Up at 100% and Down at 0%. This applies to preset buttons, current values and slider output, including while sliding and planning. Intermediate values remain percentages. Tilt always uses percentages, including 0% and 100%. The display still descends from 100 on the left to 0 on the right. The bottom-right gear uses the shared Settings presentation and remains restricted to actual HA administrators.</p>
 
 
-## Direkte Fahrbefehle 1.12.1 / Direct commands 1.12.1
+## Direkte Fahrbefehle 1.12.2 / Direct commands 1.12.2
 
 <h3>Direkte Fahrbefehle bei geöffnetem Fenster</h3><p>Direkte Befehle der Bedienkarte für Hoch, Runter, Höhe und Lamellen werden durch einen als offen gemeldeten Kontakt nur geschützt, wenn für genau diesen Rollladen ein gültiges Öffnungsprogramm mit aktiver Fahrt gilt. Ohne Öffnungsprogramm, bei deaktiviertem Programm oder außerhalb von Wochentag, Zeitfenster und Jahreszeit ist die direkte Bedienung möglich. Programm- und Urlaubspausen werden berücksichtigt.</p><p>Ein bereits während der Gültigkeit ausgelöster Öffnungsvorrang bleibt bis zum bestätigten Schließen erhalten, auch wenn die Gültigkeit später endet oder HA neu startet. Nicht verfügbare Kontakte behalten ihre bisherige Behandlung. Zeitprogramme, Sensorprogramme und geplante Einzelfahrten behalten ihre bisherigen Kontaktregeln vollständig; die Änderung gilt ausschließlich für direkte Fahrbefehle. Rechte und Beschattungsvorrang bleiben erhalten.</p>
 
@@ -315,3 +315,7 @@ See dashboard-manual-multiple.yaml for two independent cards.
 <h3>Geräteauswahl bei Ad-hoc-Fahrten</h3><p>Nach der Auswahl eines Rollladens oder einer Jalousie schließt sich das Auswahlmenü. Die passenden Bedienelemente erscheinen direkt darunter. Mit Hoch, Stopp, Runter oder der Positionswahl wird das gewählte Gerät bedient. Gerätewechsel, Befehlsantworten und Aktualisierungen öffnen die unveränderte Auswahlliste nicht erneut.</p>
 
 <h3>Ad-hoc device selection</h3><p>After selecting a shutter or blind, the device menu closes and its controls appear below. Use Up, Stop, Down or the position controls to operate the selected device. Device changes, command replies and refreshes do not reopen an unchanged selector.</p>
+
+## Endpositionen im aktuellen Status
+
+Im aktuellen Status steht bei Höhe 100% „Oben“ und bei 0% „Unten“. Zwischenwerte bleiben Prozentwerte; fehlende oder ungültige Höhenwerte erscheinen als —. Lamellen werden weiterhin immer in Prozent angezeigt. Bei englischer Sprache heißen die Endpositionen Up und Down.

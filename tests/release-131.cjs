@@ -5,6 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),asse
 const {execFileSync}=require('node:child_process');
 (async()=>{
  const directory=fs.mkdtempSync(path.join(os.tmpdir(),'shutter-131-')),store=path.join(directory,'store.json');
+ const screenshots=path.join(__dirname,'../.ci/ui-kit-results/status-endpoints');fs.mkdirSync(screenshots,{recursive:true});
  let now='2026-11-06T12:00';
  const extras={'sensor.lux':{state:'20300',attributes:{friendly_name:'Helligkeit',device_class:'illuminance',unit_of_measurement:'lx'}},
   'cover.shutter':{state:'closed',attributes:{friendly_name:'Rollladen Küche',device_class:'shutter',supported_features:12,current_position:35,current_tilt_position:99}}};
@@ -72,8 +73,27 @@ const {execFileSync}=require('node:child_process');
   assert.equal(await status.locator('.recent-commands,.command-history-row').count(),0);
   assert.equal(await card.locator('#settings-commands-content').count(),0,'recent commands have no separate top-level section');
   const blind=status.locator('.cover-status-row[data-window="w"]'),shutter=status.locator('.cover-status-row[data-window="shutter"]');
-  assert.equal(await blind.locator('span').innerText(),'Höhe 100% · Lamellen 50%');
+  assert.equal(await blind.locator('span').innerText(),'Höhe Oben · Lamellen 50%');
   assert.equal(await shutter.locator('span').innerText(),'Höhe 35%','shutters never display tilt');
+  const positionCases=[
+   [100,100,'Oben','Up'],[0,0,'Unten','Down'],['100',0,'Oben','Up'],['0',100,'Unten','Down'],
+   [35,50,'35%','35%'],[99.9,50,'99.9%','99.9%'],[0.1,50,'0.1%','0.1%'],
+   [null,null,'—','—'],[undefined,undefined,'—','—'],['','','—','—'],['unknown',null,'—','—']
+  ];
+  async function checkPositionLabels(english){
+   for(const [position,tilt,de,en] of positionCases){
+    extras['cover.wohnen']={state:'open',attributes:{friendly_name:'Wohnen',device_class:'blind',supported_features:140,current_position:position,current_tilt_position:tilt}};
+    extras['cover.shutter'].attributes.current_position=position;
+    await page.evaluate(()=>document.querySelector('shutter-manager-card').refresh());
+    const heightLabel=english?'Position':'Höhe',tiltLabel=english?'Tilt':'Lamellen';
+    const tiltValue=tilt!=null?`${Number(tilt)}%`:'—';
+    assert.equal(await blind.locator('span').innerText(),`${heightLabel} ${english?en:de} · ${tiltLabel} ${tiltValue}`);
+    assert.equal(await shutter.locator('span').innerText(),`${heightLabel} ${english?en:de}`,'shutters omit tilt even at endpoints');
+   }
+   delete extras['cover.wohnen'];extras['cover.shutter'].attributes.current_position=35;
+   await page.evaluate(()=>document.querySelector('shutter-manager-card').refresh());
+  }
+  await checkPositionLabels(false);
   assert.equal(await status.locator('.cover-status-row small').count(),0,'no duplicate position line');
   assert.doesNotMatch(await status.locator('.cover-status-row').allTextContents().then(t=>t.join(' ')),/Geöffnet|Geschlossen|Öffnet|Schließt/);
   await card.locator('.settings-fold[data-section="daily-history"]').press('Space');
@@ -88,8 +108,14 @@ const {execFileSync}=require('node:child_process');
   await card.locator('.settings-fold[data-section="status"]').click();
   assert.equal(await status.isVisible(),false);assert.equal(await history.isVisible(),true,'sections fold independently');
   await card.locator('.settings-fold[data-section="status"]').click();
-  for(const width of [1100,390,320]){
+  for(const width of [1100,390,320])for(const theme of ['light','dark']){
    await page.setViewportSize({width,height:1100});
+   await page.emulateMedia({colorScheme:theme});
+   await page.evaluate(theme=>{
+    const colors=theme==='dark'?{'--primary-text-color':'#eeeeee','--secondary-text-color':'#aaaaaa','--divider-color':'#444444','--card-background-color':'#1c1c1c','--ha-card-background':'#1c1c1c'}:{'--primary-text-color':'#212121','--secondary-text-color':'#727272','--divider-color':'#e4e4e4','--card-background-color':'#ffffff','--ha-card-background':'#ffffff'};
+    for(const [name,value] of Object.entries(colors))document.body.style.setProperty(name,value);
+    document.body.style.backgroundColor=theme==='dark'?'#111111':'#ffffff';
+   },theme);
    const boxes=await card.locator('.card-top button').evaluateAll(elements=>elements.map(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width};}));
    assert.ok(Math.abs(boxes[1].left-boxes[0].right)<2 && Math.abs(boxes[2].left-boxes[1].right)<2,'icon tabs directly follow Programs');
    const nav=await card.locator('nav').boundingBox(),help=boxes.at(-2),settings=boxes.at(-1);
@@ -101,7 +127,9 @@ const {execFileSync}=require('node:child_process');
     const name=await row.locator('strong').boundingBox(),axes=await row.locator('span').boundingBox();
     assert.ok(axes.x>=name.x+name.width-1,'position and tilt occupy the right column');
    }
-   await page.screenshot({path:path.join(directory,`settings-${width}.png`),fullPage:true});
+   assert.equal(await blind.locator('span').innerText(),'Höhe Oben · Lamellen 50%');
+   assert.equal(await shutter.locator('span').innerText(),'Höhe 35%');
+   await page.screenshot({path:path.join(screenshots,`settings-${width}-${theme}.png`),fullPage:true});
   }
   await open();await card.getByRole('button',{name:'Einstellungen',exact:true}).click();
   assert.equal(await history.locator('.daily-history-row').count(),3,'results survive a complete page and Manager reload');
@@ -115,6 +143,7 @@ const {execFileSync}=require('node:child_process');
   assert.equal(await card.getByRole('button',{name:'Current status',exact:true}).locator('svg.chevron').count(),1);
   assert.equal(await card.getByRole('button',{name:"Today's history",exact:true}).locator('svg.chevron').count(),1);
   assert.equal(await card.getByRole('heading',{name:'Recent movement commands',exact:true}).count(),0,'English layout also omits recent commands');
+  await checkPositionLabels(true);
   await card.getByRole('button',{name:'Programs',exact:true}).click();
   assert.equal(await reading.innerText(),'20.300 lx','dotted thousands format also applies in English');
   await card.getByRole('button',{name:'Guide',exact:true}).click();
@@ -125,7 +154,7 @@ const {execFileSync}=require('node:child_process');
   assert.equal(await history.locator('.daily-history-row').count(),0,'new HA local day shows no previous-day commands');
   assert.match(await history.innerText(),/No movements completed today/);
   assert.deepEqual(errors,[]);
-  console.log('PASS: consistent chevron headings without Show/Hide buttons or a separate sensor-names section, keyboard expansion and saved fold states; icon navigation, full illuminance, compact status, daily history results, HA-local midnight and 320/390/1100px layouts.');
+  console.log('PASS: consistent chevron headings without Show/Hide buttons or a separate sensor-names section, keyboard expansion and saved fold states; icon navigation, full illuminance, current-status Up/Down endpoint labels in German/English with intermediate and missing values and numeric tilt, daily history results, HA-local midnight and 320/390/1100px light/dark layouts.');
   console.log('Internal screenshots: '+directory);
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exit(1);});

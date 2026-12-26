@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.2
+
+- Show Up/Oben at 100% and Down/Unten at 0% for height in Current status. Intermediate heights and all tilt values remain percentages; missing or invalid heights display —.
+- Updated both embedded guides and added browser coverage for German/English endpoint, intermediate and unknown values across desktop/mobile and light/dark layouts.
+
 ## 1.12.1
 
 - Fixed the Ad-hoc device picker reopening after a selection. The original native selector now stays mounted while only the selected device controls and feedback are updated; selection changes no longer recreate and programmatically refocus the selector.

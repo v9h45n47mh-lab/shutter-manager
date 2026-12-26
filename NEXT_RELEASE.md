@@ -1,5 +1,3 @@
 # Release status
 
-Included in 1.12.1: stable Ad-hoc device selection without reopening the native picker.
-
-No further changes from this request are queued.
+Prepared for 1.12.2: current status height endpoint labels match the manual card (100% Up/Oben, 0% Down/Unten).

@@ -1,5 +1,9 @@
 # Shutter Manager
 
+## New in 1.12.2: current status endpoint labels
+
+Current status now uses **Oben/Up at 100%** and **Unten/Down at 0%**, matching the manual card. Intermediate heights and all tilt values remain percentages; unknown heights remain —.
+
 ## New in 1.12.1: stable Ad-hoc selection
 
 The device picker now closes normally after choosing a shutter or blind. The original native selector stays mounted while the selected controls update, with no automatic refocus or reopening. Command replies retain the selector too. Existing functions, configuration and permissions remain in effect.
